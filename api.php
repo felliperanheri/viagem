@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
 // --- Headers ---
 header('Content-Type: application/json; charset=utf-8');
@@ -14,6 +14,8 @@ if ($host === 'localhost' || str_starts_with($host, '127.') || str_starts_with($
 }
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit; }
 
+require_login_api();
+
 // --- Helpers ---
 function ok($extra = []) {
     echo json_encode(array_merge(['ok' => true], $extra), JSON_UNESCAPED_UNICODE);
@@ -23,11 +25,6 @@ function err($msg, $code = 400) {
     http_response_code($code);
     echo json_encode(['ok' => false, 'error' => $msg], JSON_UNESCAPED_UNICODE);
     exit;
-}
-function check_pw($pw) {
-    if (!hash_equals(EDIT_PASSWORD, (string)$pw)) {
-        err('Senha incorreta', 403);
-    }
 }
 function safe_filename($name) {
     // Apenas alfanumericos, ponto, hifen, underscore
@@ -57,7 +54,6 @@ switch ($action) {
     case 'save':
         $body = json_decode(file_get_contents('php://input'), true);
         if (!$body) err('Corpo JSON invalido');
-        check_pw($body['password'] ?? '');
 
         $data = $body['data'] ?? null;
         if (!$data) err('Campo "data" ausente');
@@ -71,8 +67,6 @@ switch ($action) {
 
     // ---- Upload de arquivo ----
     case 'upload':
-        check_pw($_POST['password'] ?? '');
-
         $f = $_FILES['file'] ?? null;
         if (!$f || $f['error'] !== UPLOAD_ERR_OK) {
             $codes = [1=>'muito grande (ini)',2=>'muito grande (form)',3=>'parcial',4=>'sem arquivo',6=>'sem tmp',7=>'escrita',8=>'extensao'];
@@ -127,8 +121,6 @@ switch ($action) {
     // ---- Deletar arquivo ----
     case 'delete_file':
         $body = json_decode(file_get_contents('php://input'), true);
-        check_pw($body['password'] ?? '');
-
         $filename = $body['filename'] ?? '';
         if (!safe_filename($filename)) err('Nome de arquivo invalido');
 
@@ -140,7 +132,6 @@ switch ($action) {
 
     // ---- Listar uploads (opcional, para diagnostico) ----
     case 'list_files':
-        check_pw($_GET['password'] ?? '');
         $files = [];
         if (is_dir(UPLOAD_DIR)) {
             foreach (scandir(UPLOAD_DIR) as $f) {
