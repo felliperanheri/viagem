@@ -3,8 +3,10 @@
 //  CONFIGURACAO — altere antes de fazer deploy
 // =====================================================
 
-// Senha para ativar o modo de edicao
-define('EDIT_PASSWORD', 'europa2026');
+// Login para acessar o site inteiro
+// >>> TROQUE ESSES VALORES ANTES DE COLOCAR EM PRODUCAO <<<
+define('SITE_USER',     'fellipe');
+define('SITE_PASSWORD', 'europa2026');
 
 // Caminhos internos (nao mudar salvo necessidade)
 define('DATA_FILE',  __DIR__ . '/data/travel_data.json');

@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/auth.php';
+require_login_page();
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -183,8 +187,6 @@
     border-radius:10px;font-size:14px;cursor:pointer}
   .btn-danger{padding:11px 14px;background:var(--red-soft);color:var(--red);border:1px solid var(--red-soft);
     border-radius:10px;font-size:14px;cursor:pointer}
-  .pw-modal{max-width:360px;margin:0 auto}
-  .pw-error{color:var(--red);font-size:13px;margin-top:6px;display:none}
 
   /* ---- upload progress ---- */
   .upload-progress{font-family:var(--mono);font-size:11px;color:var(--ink-soft);padding:4px 0;display:none}
@@ -216,6 +218,7 @@
     </div>
     <div class="header-actions">
       <button class="btn-hdr save" onclick="handleSave()">&#128190; Salvar</button>
+      <a class="btn-hdr" href="logout.php" style="text-decoration:none;box-sizing:border-box">&#128274; Sair</a>
     </div>
   </div>
 </header>
@@ -413,8 +416,7 @@ const DEFAULT_DATA = {
    ESTADO GLOBAL
    ===================================================================== */
 let DATA      = JSON.parse(JSON.stringify(DEFAULT_DATA));
-let EDIT_MODE = true;  // sempre ativo — sem senha
-let EDIT_PW   = '';
+let EDIT_MODE = true;  // login do site já garante o acesso — edição sempre liberada
 let DIRTY     = false;
 
 const STORE_KEY = 'roteiro_euro_2026_v3';
@@ -450,8 +452,9 @@ async function apiSave() {
     const r = await fetch('api.php?action=save', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({password: EDIT_PW, data: DATA}),
+      body: JSON.stringify({data: DATA}),
     });
+    if (r.status === 401) { location.href = 'login.php'; return false; }
     const res = await r.json();
     if (!res.ok) { alert('Erro ao salvar: ' + res.error); return false; }
     return true;
@@ -505,10 +508,10 @@ async function apiUpload(file, docId) {
   try {
     const fd = new FormData();
     fd.append('file', file);
-    fd.append('password', EDIT_PW);
     const r = await fetch('api.php?action=upload', {
       method:'POST', body:fd, signal: AbortSignal.timeout(15000)
     });
+    if (r.status === 401) { location.href = 'login.php'; return; }
     const res = await r.json();
     if (!res.ok) throw new Error(res.error || 'Erro no upload');
     if (!DATA.attachments) DATA.attachments = {};
@@ -539,7 +542,7 @@ async function apiDeleteFile(docId, filename) {
     try {
       await fetch('api.php?action=delete_file', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({password: EDIT_PW, filename}),
+        body: JSON.stringify({filename}),
       });
     } catch(_) {}
   }
@@ -1243,8 +1246,6 @@ function triggerUpload(docId) {
 document.getElementById('file-input').onchange = async function() {
   const file = this.files[0];
   if (!file || !_uploadDocId) return;
-
-  if (!EDIT_PW) { alert('Faça login no modo de edição primeiro.'); return; }
 
   // Toast de progresso
   const toast = document.createElement('div');

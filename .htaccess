@@ -1,0 +1,10 @@
+DirectoryIndex index.php index.html
+
+# Bloqueia acesso direto a arquivos de configuracao/autenticacao
+<FilesMatch "^(config|auth)\.php$">
+    Require all denied
+</FilesMatch>
+
+# Bloqueia acesso direto a pasta de dados (JSON so deve ser lido via api.php)
+RewriteEngine On
+RewriteRule ^data/ - [F,L]
